@@ -311,7 +311,6 @@ func (s *HiveMetastoreSpec) ToGenericSpec() *commonsv1alpha1.GenericClusterSpec 
 var cachedScheme *runtime.Scheme
 
 func init() {
-	SchemeBuilder.Register(&HiveMetastore{}, &HiveMetastoreList{})
 	cachedScheme = runtime.NewScheme()
 	_ = SchemeBuilder.AddToScheme(cachedScheme)
 }
