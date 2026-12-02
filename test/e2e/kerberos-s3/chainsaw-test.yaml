@@ -67,6 +67,12 @@ spec:
         file: ../setup/minio.yaml
     - assert:
         file: ../setup/minio-assert.yaml
+    - script:
+        env:
+        - name: NAMESPACE
+          value: ($namespace)
+        content: |
+          kubectl -n "$NAMESPACE" wait --for=condition=Complete --timeout=90s job/minio-init
   - name: install hive
     try:
     - apply:
