@@ -67,6 +67,28 @@ spec:
         file: ../setup/minio.yaml
     - assert:
         file: ../setup/minio-assert.yaml
+    - script:
+        env:
+        - name: NAMESPACE
+          value: ($namespace)
+        content: |
+          set -eu
+          kubectl -n "$NAMESPACE" wait --for=condition=Complete --timeout=90s job/minio-init
+          ready=$(kubectl -n "$NAMESPACE" get statefulset/minio -o jsonpath='{.status.readyReplicas}')
+          test "$ready" = 1
+          server=$(kubectl -n "$NAMESPACE" get pod/minio-0 -o jsonpath='{.status.containerStatuses[?(@.name=="minio")].imageID}')
+          client=$(kubectl -n "$NAMESPACE" get pods -l job-name=minio-init -o jsonpath='{.items[?(@.status.phase=="Succeeded")].status.containerStatuses[?(@.name=="minio-init")].imageID}')
+          test -n "$server" && test "$server" = "$client"
+          printf 'MinIO readyReplicas=%s; minio-init Complete; server imageID=%s; client imageID=%s\n' "$ready" "$server" "$client"
+    catch:
+    - script:
+        env:
+        - name: NAMESPACE
+          value: ($namespace)
+        content: |
+          kubectl -n "$NAMESPACE" get statefulset/minio job/minio-init -o wide
+          kubectl -n "$NAMESPACE" get pods -l 'app=minio' -o wide
+          kubectl -n "$NAMESPACE" get pods -l 'job-name=minio-init' -o wide
   - name: install hive
     try:
     - apply:
