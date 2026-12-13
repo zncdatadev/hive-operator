@@ -291,7 +291,7 @@ helm-chart-publish: helm-chart-package ## Publish helm chart for the operator.
 ##@ Chainsaw E2E
 
 CHAINSAW ?= $(LOCALBIN)/chainsaw
-CHAINSAW_VERSION ?= v0.2.14
+CHAINSAW_VERSION ?= v0.2.15
 CHAINSAW_CLUSTER ?= chainsaw-${PROJECT_NAME}
 CHAINSAW_KUBECONFIG ?= .kubeconfig
 # KIND_K8S_VERSION refers to the version of Kubernetes to be used by kind node image.
@@ -311,8 +311,14 @@ chainsaw: $(CHAINSAW) ## Download chainsaw locally if necessary.
 $(CHAINSAW): $(LOCALBIN)
 	$(call go-install-tool,$(CHAINSAW),github.com/kyverno/chainsaw,$(CHAINSAW_VERSION))
 
+E2E_MINIO_IMAGE := kubedoop/hive-minio-e2e:RELEASE.2025-07-23T15-54-02Z
+
+.PHONY: e2e-minio-image
+e2e-minio-image:
+	$(CONTAINER_TOOL) build -t "$(E2E_MINIO_IMAGE)" -f test/e2e/setup/minio.Dockerfile test/e2e/setup
+
 .PHONY: setup-chainsaw-cluster
-setup-chainsaw-cluster: ## Set up a Kind cluster for e2e tests if it does not exist
+setup-chainsaw-cluster: e2e-minio-image ## Set up a Kind cluster for e2e tests if it does not exist
 	@command -v $(KIND) >/dev/null 2>&1 || { \
 		echo "Kind is not installed. Please install Kind manually."; \
 		exit 1; \
@@ -324,6 +330,7 @@ setup-chainsaw-cluster: ## Set up a Kind cluster for e2e tests if it does not ex
 			echo "Creating Kind cluster '$(CHAINSAW_CLUSTER)'..."; \
 			$(KIND) create cluster --name $(CHAINSAW_CLUSTER) --image $(KIND_IMAGE) --kubeconfig $(CHAINSAW_KUBECONFIG) ;; \
 	esac
+	"$(KIND)" --name $(CHAINSAW_CLUSTER) load docker-image "$(E2E_MINIO_IMAGE)"
 
 	@if [ -n "$(strip $(OPERATOR_DEPENDS))" ]; then \
 		echo "Installing operator dependencies..."; \
