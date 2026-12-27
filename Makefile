@@ -299,7 +299,7 @@ CHAINSAW_KUBECONFIG ?= .kubeconfig
 # When run `kind create --image kindest/node:v${KIND_K8S_VERSION}`, the node image version of k8s will be used to create the kind cluster,
 # and the target kubeconfig file will be named as `$(CHAINSAW_KUBECONFIG)` (default: `.kubeconfig`).
 # So if you want to use the target cluster, run `export KUBECONFIG=$(CHAINSAW_KUBECONFIG)` (default: `.kubeconfig`).
-KIND_K8S_VERSION ?= 1.35.0
+KIND_K8S_VERSION ?= 1.37.0
 # The kind node image can found in https://github.com/kubernetes-sigs/kind/releases.
 KIND_IMAGE ?= kindest/node:v${KIND_K8S_VERSION}
 # Define operator dependencies to be installed before running chainsaw tests.
@@ -331,6 +331,9 @@ setup-chainsaw-cluster: e2e-minio-image ## Set up a Kind cluster for e2e tests i
 			$(KIND) create cluster --name $(CHAINSAW_CLUSTER) --image $(KIND_IMAGE) --kubeconfig $(CHAINSAW_KUBECONFIG) ;; \
 	esac
 	"$(KIND)" --name $(CHAINSAW_CLUSTER) load docker-image "$(E2E_MINIO_IMAGE)"
+	@actual=$$(KUBECONFIG="$(CHAINSAW_KUBECONFIG)" kubectl version -o json | python3 -c 'import json,sys; print(json.load(sys.stdin)["serverVersion"]["gitVersion"])') && \
+		echo "Kubernetes serverVersion: $$actual (expected v$(KIND_K8S_VERSION))" && \
+		test "$$actual" = "v$(KIND_K8S_VERSION)"
 
 	@if [ -n "$(strip $(OPERATOR_DEPENDS))" ]; then \
 		echo "Installing operator dependencies..."; \
