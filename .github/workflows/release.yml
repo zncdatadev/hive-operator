@@ -185,7 +185,7 @@ jobs:
     needs:
       - check-crds-sync
     container:
-      image: public.ecr.aws/artifacthub/ah:v1.14.0
+      image: docker.io/artifacthub/ah:v1.14.0
       options: --user 1001
     steps:
       - name: Checkout
