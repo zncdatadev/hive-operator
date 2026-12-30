@@ -13,7 +13,7 @@ spec:
     spec:
       containers:
       - name: krb5
-        image: quay.io/zncdatadev-test/krb5:dev
+        image: quay.io/zncdatadev-test/krb5@sha256:725f276664420c3b6de90caa058b11512a08980e89df0aca68ab6917bdf0c20d
         args:
           - -r
           - ($relam)  # chainsaw bindings value
